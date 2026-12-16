@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% set nome_aba = dict(telas)[aba] %}
+{% block titulo %}{{ nome_aba }}{% endblock %}
+{% macro quantos(n) %}{{ n }} boleto{{ "s" if n != 1 }}{% endmacro %}
+{% block corpo %}
+<header class="titulo">
+  <div>
+  {% if aba == "geral" %}
+    <h1>{{ "Bom dia" if hora < 12 else "Boa tarde" if hora < 18 else "Boa noite" }}, {{ usuario.nome.split()[0] }}</h1>
+    <p class="fraco">{% if usuario.perfil == "APROVADOR" and contagem.decidir %}{{ quantos(contagem.decidir) }} {{ "esperam" if contagem.decidir != 1 else "espera" }} sua decisão.{% elif usuario.perfil == "LANCADOR" and contagem.pagar %}{{ quantos(contagem.pagar) }} {{ "aprovados prontos" if contagem.pagar != 1 else "aprovado pronto" }} para pagar.{% elif contagem.decidir %}{{ quantos(contagem.decidir) }} aguardando aprovação.{% else %}Nada pendente no momento.{% endif %}</p>
+  {% else %}
+    <h1>{{ nome_aba }}</h1>
+    <p class="fraco">{{ {"decidir": "Conferidos pelo sistema, à espera de um aprovador.", "pagar": "Liberados para pagamento no banco.", "problema": "Bloqueados ou ilegíveis. Não podem ser aprovados.", "historico": "Boletos pagos e rejeitados."}[aba] }}</p>
+  {% endif %}
+  </div>
+</header>
+
+{% if aba == "geral" and lendo %}
+<section class="cartao lendo-agora" data-lendo>
+  <h2><span class="girando" aria-hidden="true"></span>Lendo {{ quantos(lendo|length) }}</h2>
+  <ul>{% for i in lendo[:5] %}<li><a href="/painel/boletos/{{ i.id }}">{{ i.arquivo }}</a><span class="fraco">{{ passos.get(i.id, "Na fila") }}</span></li>{% endfor %}</ul>
+  {% if lendo|length > 5 %}<p class="fraco">e mais {{ lendo|length - 5 }} na fila</p>{% endif %}
+</section>
+{% endif %}
+{% if aba == "geral" and not q %}
+{% set total = resumo.periodo[1] %}
+{% set aprovado = total - resumo.falta_aprovar[1] %}
+<section class="indicadores" aria-label="Resumo">
+  <div class="cartao"><span>A pagar até {{ agenda[-1].data|data }}</span><strong>{{ total|brl }}</strong>
+    <svg class="progresso" width="100%" height="6" role="img" aria-label="{{ aprovado|brl }} aprovados de {{ total|brl }}"><rect class="trilho" width="100%" height="6" rx="3"/>{% if aprovado %}<rect class="cheio" width="{{ [(aprovado / total * 100)|round|int, 3]|max }}%" height="6" rx="3"/>{% endif %}</svg><small class="fraco">{{ aprovado|brl }} já aprovado</small></div>
+  <a class="cartao" href="/painel?dia={{ hoje.isoformat() }}"><span>Vence hoje</span><strong>{{ resumo.hoje[1]|brl }}</strong><small class="fraco">{{ quantos(resumo.hoje[0]) }}</small></a>
+  <a class="cartao" href="/painel?dia=vencidos"><span>Vencido</span><strong{% if resumo.vencidos[0] %} class="tom-ruim"{% endif %}>{{ resumo.vencidos[1]|brl }}</strong><small class="fraco">{{ quantos(resumo.vencidos[0]) }}</small></a>
+  <a class="cartao" href="/painel?aba=problema"><span>Com problema</span><strong>{{ resumo.bloqueados[1]|brl }}</strong><small class="fraco">{{ quantos(resumo.bloqueados[0]) }}</small></a>
+  <a class="cartao" href="/painel?aba=historico"><span>Pago em 30 dias</span><strong>{{ pagos[1]|brl }}</strong><small class="fraco">{{ quantos(pagos[0]) }}</small></a>
+</section>
+<section class="topo-geral">
+  <div class="cartao agenda">
+    <div class="agenda-topo"><h2>Próximos 14 dias</h2><ul class="legenda"><li class="l-aprovado">Aprovado</li><li class="l-falta">Falta aprovar</li></ul></div>
+    {% if topo %}
+    <div class="grafico">
+      <div class="escala" aria-hidden="true"><span>{{ topo|curto }}</span><span>{{ (topo / 2)|curto }}</span><span>0</span></div>
+      <div class="colunas">
+      {% for d in agenda %}
+      {% set chave = d.data.isoformat() if d.data else "vencidos" %}
+      {% set rotulo_dia = ("Hoje" if d.data == hoje else d.data|semana ~ ", " ~ d.data|data) if d.data else "Vencidos" %}
+      {% set h = d.altura_aprovado + d.altura_falta + (2 if d.altura_aprovado and d.altura_falta else 0) %}
+      <a href="/painel?dia={{ chave }}" {% if dia == chave %}aria-current="true"{% endif %} class="coluna{{ ' fim' if d.data and d.data.weekday() > 4 }}{{ ' hoje' if d.data == hoje }}" aria-label="{{ rotulo_dia }}: {{ d.total|brl }}, {{ quantos(d.quantidade) }}, falta aprovar {{ d.falta|brl }}">
+        <svg width="100%" height="{{ altura + 4 }}" aria-hidden="true">
+          {% if d.altura_falta %}<rect class="falta" x="0" y="{{ altura + 4 - h }}" width="100%" height="{{ d.altura_falta if d.altura_aprovado else d.altura_falta + 4 }}" rx="4"/>{% endif %}
+          {% if d.altura_aprovado %}<rect class="aprovado" x="0" y="{{ altura + 4 - d.altura_aprovado }}" width="100%" height="{{ d.altura_aprovado + 4 }}" rx="4"/>{% endif %}
+        </svg>
+        <span class="eixo">{% if d.data %}<small>{{ "hoje" if d.data == hoje else d.data|semana }}</small>{{ d.data.day }}{% else %}<small>até</small>ontem{% endif %}</span>
+        <span class="dica" aria-hidden="true"><b>{{ d.total|brl }}</b>{{ rotulo_dia }} · {{ quantos(d.quantidade) }}{% if d.aprovado %}<br>Aprovado: {{ d.aprovado|brl }}{% endif %}{% if d.falta %}<br>Falta aprovar: {{ d.falta|brl }}{% endif %}</span>
+      </a>
+      {% endfor %}
+      </div>
+    </div>
+    {% else %}<div class="vazio">{{ icone("calendario") }}<h2>Nenhum vencimento nos próximos 14 dias</h2></div>{% endif %}
+  </div>
+  <div class="cartao prioridades">
+    <h2>Precisa de atenção</h2>
+    {% if prioridades %}<ul>{% for p in prioridades %}<li><a href="{{ p.link }}"><span class="bola {{ p.tom }}">{{ icone(p.icone) }}</span><span><b>{{ p.texto }}</b><small class="fraco">{{ p.detalhe }}</small></span></a></li>{% endfor %}</ul>
+    {% else %}<div class="vazio">{{ icone("ok") }}<p>Nada urgente agora.</p></div>{% endif %}
+    {% if proximo %}<a class="botao primario" href="/painel/boletos/{{ proximo.id }}">{{ "Decidir o próximo" if usuario.perfil == "APROVADOR" else "Pagar o próximo" }}{{ icone("segue") }}</a>{% endif %}
+  </div>
+</section>
+{% endif %}
+
+{% set com_lado = aba == "geral" and not q and atividade %}
+<div class="{{ 'com-lado' if com_lado }}" id="lista">
+<section class="cartao sem-borda">
+  {% if aba == "geral" or filtro or q %}
+  <div class="cabeca-lista"><h2>{{ filtro or ("Resultado da busca" if q else "Contas em aberto") }}</h2><span class="fraco">{{ quantos(itens|length) }}{% if q %} para “{{ q }}”{% endif %}</span>{% if filtro or q %}<a href="/painel?aba={{ aba }}">Limpar filtro</a>{% endif %}</div>
+  {% endif %}
+  {% if itens %}
+  <table class="lista">
+    <thead><tr><th>Fornecedor</th><th>Vencimento</th><th>Situação</th><th class="dir">Valor</th></tr></thead>
+    {% for nome, lista, subtotal in grupos %}
+    <tbody>
+    {% if nome %}<tr class="grupo{{ ' tom-ruim' if nome == 'Vencidos' }}"><th colspan="3" scope="rowgroup">{{ nome }}</th><td class="dir">{{ subtotal|brl }}</td></tr>{% endif %}
+    {% for i in lista %}
+    {% set dias = i.dias(hoje) %}
+    {% set doc = (i.relatorio.impresso or {}).documento_beneficiario %}
+    <tr>
+      <td class="c-nome">{{ emblema(i) }}<div><a href="/painel/boletos/{{ i.id }}">{{ i.emissor }}</a><small class="fraco">{% if i.doc.ia_descricao %}{{ i.doc.ia_descricao }}{% else %}{{ i.arquivo }}{% if doc %} · {{ doc }}{% endif %}{% endif %}</small></div></td>
+      <td class="c-data">{{ i.vencimento|data }}{% if aba != "historico" and i.vencimento %}<small class="{{ 'tom-ruim' if dias < 0 else 'tom-atencao' if dias <= 1 else 'fraco' }}">{{ dias|prazo }}</small>{% endif %}</td>
+      <td class="c-sit">{% if i.status in ("VALIDO", "REVISAR") or i.situacao != "AGUARDANDO" %}<span class="ponto p-{{ i.situacao }}">{{ i.situacao|rotulo }}</span>{% endif %}{% if i.travas and i.status in ("VALIDO", "REVISAR") and i.situacao in ("AGUARDANDO", "APROVADO") %}<span class="selo {{ 'INVALIDO' if i.conta_bloqueada else 'REVISAR' }}">{{ "Conta bloqueada" if i.conta_bloqueada else "Conta a confirmar" if i.chave else "Em análise" }}</span>{% elif i.aprovadores and i.situacao == "AGUARDANDO" %}<span class="selo APROVADO">Falta 1 aprovador</span>{% endif %}{% if i.status != "VALIDO" %}<span class="selo {{ i.status }}">{{ "Revisar: repetido" if i.duplicado_de else passos.get(i.id, "Lendo") if i.status == "PROCESSANDO" else i.status|rotulo }}</span>{% endif %}{% if aba == "historico" %}<small class="fraco">{{ momento(i.doc.pago_em or i.doc.decidido_em) }}</small>{% endif %}</td>
+      <td class="c-valor dir">{{ i.valor|brl }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+    {% endfor %}
+  </table>
+  {% elif filtro or q %}
+  <div class="vazio">{{ icone("busca") }}<h2>Nada encontrado</h2><p>Nenhum boleto corresponde a esse filtro.</p></div>
+  {% else %}
+  {% set vazios = {"geral": ("ok", "Nenhuma conta em aberto", "Os boletos aparecem aqui assim que são recebidos e lidos."), "decidir": ("ok", "Nada esperando decisão", "Novos boletos conferidos aparecem aqui."), "pagar": ("pagar", "Nada para pagar agora", "Boletos aprovados aparecem aqui, com o código de barras pronto."), "problema": ("ok", "Nenhum boleto com problema", "Boletos bloqueados ou ilegíveis aparecem aqui."), "historico": ("historico", "O histórico está vazio", "Boletos pagos e rejeitados ficam guardados aqui.")}[aba] %}
+  <div class="vazio">{{ icone(vazios[0]) }}<h2>{{ vazios[1] }}</h2><p>{{ vazios[2] }}</p>{% if usuario.perfil == "LANCADOR" and aba in ("geral", "decidir") %}<a class="botao primario" href="/painel/enviar">{{ icone("enviar") }}Enviar boleto</a>{% endif %}</div>
+  {% endif %}
+</section>
+{% if com_lado %}
+<aside class="cartao atividade">
+  <h2>Atividade recente</h2>
+  <ol>
+  {% for a in atividade %}
+  {% set ruim = a.evento in ("REJEITADO", "BANCO_DIVERGENTE") or (a.evento == "CONCLUIDO" and a.status not in ("VALIDO", "REVISAR")) %}
+  <li><span class="bola {{ 'verm' if ruim else 'verde' if a.evento in ('PAGO', 'APROVADO') else 'amar' if a.status == 'REVISAR' else 'azul' }}">{{ icone("x" if ruim else "pagar" if a.evento == "PAGO" else "ok" if a.evento == "APROVADO" else "documento") }}</span>
+    <div><b>{% if a.quem %}{{ a.quem }}{% else %}Sistema{% endif %}</b> {{ {"APROVADO": "aprovou", "REJEITADO": "rejeitou", "PAGO": "registrou o pagamento de", "BANCO_DIVERGENTE": "barrou no banco"}.get(a.evento) or {"VALIDO": "conferiu", "REVISAR": "pediu revisão de", "INVALIDO": "bloqueou", "NAO_LIDO": "não conseguiu ler"}.get(a.status, "recusou o arquivo") }} {% if a.valor %}{{ a.valor|brl }}{% elif a.status not in ("ERRO",) %}um boleto{% endif %}
+    <small class="fraco">{{ a.arquivo }}<br>{{ momento(a.momento) }}</small></div></li>
+  {% endfor %}
+  </ol>
+</aside>
+{% endif %}
+</div>
+{% if pagina > 1 or tem_mais %}
+<nav class="paginas" aria-label="Páginas">{% if pagina > 1 %}<a class="botao" href="/painel?aba=historico&amp;q={{ q|urlencode }}&amp;pagina={{ pagina - 1 }}">Mais recentes</a>{% endif %}{% if tem_mais %}<a class="botao" href="/painel?aba=historico&amp;q={{ q|urlencode }}&amp;pagina={{ pagina + 1 }}">Mais antigos</a>{% endif %}</nav>
+{% endif %}
+{% endblock %}

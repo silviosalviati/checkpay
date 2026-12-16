@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block titulo %}Assistente{% endblock %}
+{% block corpo %}
+<section class="chat" aria-label="Conversa com o assistente">
+  <header class="chat-topo"><b>{{ icone("assistente") }}Assistente</b><a class="botao" href="/painel/assistente">Nova conversa</a></header>
+  {% include "_conversa.html" %}
+</section>
+{% endblock %}

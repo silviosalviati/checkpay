@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block titulo %}Enviar boleto{% endblock %}
+{% block corpo %}
+{% set v = valores or {} %}
+<header class="titulo"><div><h1>Enviar boletos</h1><p class="fraco">Um ou vários de uma vez. O sistema lê, confere e encaminha para aprovação.</p></div></header>
+<form class="envio" method="post" action="/painel/enviar" enctype="multipart/form-data">
+  <label class="solte">
+    {{ icone("enviar") }}
+    <b data-arquivo>Escolha os arquivos ou solte aqui</b>
+    <span class="fraco">PDF, PNG, JPEG ou TIFF, até 50 por vez</span>
+    <input name="arquivo" type="file" accept="{{ extensoes }}" required multiple>
+  </label>
+  <div class="formulario cartao">
+    <h2>Dados esperados</h2>
+    <p class="aviso atencao" data-lote hidden>Com vários arquivos, estes campos não são usados.</p>
+    <p class="fraco">Opcional, mas é o que revela um boleto trocado. Use o pedido ou o contrato, não o próprio boleto.</p>
+    <label>CPF/CNPJ do fornecedor <input name="documento" autocomplete="off" value="{{ v.documento or '' }}"></label>
+    <div class="par">
+      <label>Valor <input name="valor" inputmode="decimal" placeholder="1.234,56" value="{{ v.valor or '' }}"></label>
+      <label>Vencimento <input name="vencimento" type="date" value="{{ v.vencimento or '' }}"></label>
+    </div>
+    <label>Senha do PDF <small class="fraco">só se for diferente das habituais</small><input name="senha_pdf" type="password" autocomplete="off"></label>
+    <button class="botao primario">Enviar</button>
+  </div>
+</form>
+{% endblock %}

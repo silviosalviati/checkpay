@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block titulo %}Segurança{% endblock %}
+{% block corpo %}
+<header class="titulo"><div><h1>Segurança</h1><p class="fraco">O que o sistema vigia e o que precisa da sua atenção.</p></div></header>
+<section class="ronda {{ 'mau' if perigos else 'limpo' }}">
+  {{ icone("problema" if perigos else "escudo") }}
+  <div>{% if perigos %}<h2>Dados alterados fora do sistema</h2><ul>{% for p in perigos[:20] %}<li>{{ p }}</li>{% endfor %}</ul>
+  <p>Não pague nada. Desligue o computador do sistema da internet, troque as senhas em outro aparelho e chame quem cuida da sua TI. Não apague nada: são provas.</p>
+  {% else %}<h2>Nenhuma alteração indevida encontrada</h2><p>{{ cadeia.total }} registros conferidos agora: boletos, contas, fornecedores e usuários.</p>{% endif %}</div>
+</section>
+<div class="com-lado">
+<div class="lado">
+<section class="cartao sem-borda">
+  <div class="cabeca-lista"><h2>Boletos que pedem atenção</h2></div>
+  {% if alertas %}
+  <table class="lista"><thead class="oculto"><tr><th>Boleto</th><th>Alerta</th><th>Valor</th></tr></thead><tbody>
+  {% for i, textos, alto in alertas %}
+  <tr><td class="c-nome">{{ emblema(i) }}<div><a href="/painel/boletos/{{ i.id }}">{{ i.emissor }}</a><small class="quebra {{ 'tom-ruim' if alto else 'fraco' }}">{{ textos|join(". ") }}</small></div></td><td class="c-sit"><span class="ponto p-{{ i.situacao }}">{{ i.situacao|rotulo }}</span></td><td class="c-valor dir">{{ i.valor|brl }}</td></tr>
+  {% endfor %}</tbody></table>
+  {% else %}<div class="vazio">{{ icone("ok") }}<h2>Nenhum alerta em aberto</h2></div>{% endif %}
+</section>
+<section class="cartao">
+  <h2>Contas bloqueadas</h2>
+  {% if bloqueadas %}<ul class="pendentes">{% for b in bloqueadas %}<li><div><a href="/painel/contas/{{ b.chave }}">{{ b.rotulo }}</a><small class="fraco">{{ b.motivo }} · {{ nomes.get(b.por, "usuário") }}, {{ momento(b.em) }}</small></div></li>{% endfor %}</ul>
+  {% else %}<p class="fraco">Nenhuma. Para bloquear, abra o boleto suspeito e clique na conta creditada.</p>{% endif %}
+</section>
+{% if divididas %}<section class="cartao"><h2>Contas usadas por mais de um fornecedor</h2><ul class="pendentes">{% for d in divididas %}<li><div><a href="/painel/contas/{{ d.chave }}">{{ d.rotulo }}</a></div><b>{{ d.n }}</b></li>{% endfor %}</ul></section>{% endif %}
+</div>
+<aside class="cartao">
+  <h2>Acessos e cadastros</h2>
+  <ol class="trilha">{% for r, det in registros %}<li{% if r.evento in ("LOGIN_FALHOU", "ACESSO_ADULTERADO", "BANCO_DIVERGENTE", "CONTA_BLOQUEADA") %} class="mal"{% endif %}><b>{{ eventos.get(r.evento, r.evento) }}</b><span class="fraco">{{ nomes.get(det.usuario, "usuário") }}{% if det.por and det.por != det.usuario %}, por {{ nomes.get(det.por, "usuário") }}{% endif %}, {{ momento(r.momento) }}</span>{% if det.conta %}<span class="fraco">{{ det.conta }}</span>{% endif %}</li>{% else %}<li>Nada registrado ainda.</li>{% endfor %}</ol>
+</aside>
+</div>
+{% endblock %}

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0046c0">
+{% block cabeca %}{% endblock %}
+<title>{% block titulo %}Painel{% endblock %} · {{ nome_sistema|join(" ") }}</title>
+<link rel="icon" href="/estatico/marca.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/estatico/painel.css?v={{ versao }}">
+<script src="/estatico/painel.js?v={{ versao }}" defer></script>
+</head>
+{% macro item(chave, nome, href, conta=0) %}<a href="{{ href }}" {% if recolhido %}title="{{ nome }}" {% endif %}{% if aba == chave %}aria-current="page"{% endif %}>{{ icone({"seguranca": "escudo"}.get(chave, chave)) }}<span>{{ nome }}</span>{% if conta %}<b>{{ conta }}</b>{% endif %}</a>{% endmacro %}
+<body{% if not usuario %} class="fora"{% else %}{% if recolhido %} class="recolhido"{% endif %}{% if pulso %} data-pulso="{{ pulso }}"{% endif %}{% endif %}>
+{% if usuario %}
+<a class="pular" href="#conteudo">Ir para o conteúdo</a>
+<aside class="lateral" id="menu" popover aria-label="Menu">
+  <div class="topo-menu"><button type="button" class="fechar so-maior" data-recolher aria-controls="menu" aria-expanded="{{ "false" if recolhido else "true" }}" aria-label="Menu" title="{{ "Expandir" if recolhido else "Recolher" }} menu">{{ icone("menu") }}</button><a class="marca" href="/painel"><img src="/estatico/marca.svg" alt="" width="34" height="34"><span>{{ nome_sistema[0] }} <i>{{ nome_sistema[1] }}</i></span></a><button type="button" class="fechar so-menor" popovertarget="menu" popovertargetaction="hide" aria-label="Fechar menu">{{ icone("x") }}</button></div>
+  <nav aria-label="Principal">
+    <p>Operação</p>
+    {% for chave, nome in telas %}{{ item(chave, nome, "/painel?aba=" ~ chave, contagem[chave] if chave != "geral") }}{% endfor %}
+    <p>Inteligência</p>
+    {{ item("assistente", "Assistente", "/painel/assistente") }}
+    {{ item("relatorios", "Relatórios", "/painel/relatorios") }}
+    {{ item("fornecedores", "Fornecedores", "/painel/fornecedores", contas_pendentes) }}
+    <p>Controle</p>
+    {{ item("seguranca", "Segurança", "/painel/seguranca", "!" if perigos) }}
+    {% if usuario.perfil == "ADMIN" %}{{ item("usuarios", "Usuários", "/painel/usuarios") }}{{ item("integracoes", "Integrações", "/painel/integracoes") }}{% endif %}
+  </nav>
+</aside>
+<header class="barra-topo">
+  <button type="button" class="abre-menu so-menor" popovertarget="menu">{{ icone("menu") }}<span>Menu</span></button>
+  <form class="busca" role="search" action="/painel">
+    <input type="hidden" name="aba" value="{{ 'historico' if aba == 'historico' else 'geral' }}">
+    {{ icone("busca") }}<input type="search" name="q" value="{{ q or '' }}" aria-label="Buscar" placeholder="{{ 'Buscar no histórico por arquivo' if aba == 'historico' else 'Buscar fornecedor, valor, CNPJ ou arquivo' }}">
+  </form>
+  <div class="acoes-topo">
+    {% if i %}<button type="button" class="botao" popovertarget="conversa">{{ icone("assistente") }}<span>Perguntar</span></button>{% endif %}
+    {% if usuario.perfil == "LANCADOR" %}<a class="botao primario" href="/painel/enviar">{{ icone("enviar") }}<span>Enviar boleto</span></a>{% endif %}
+    {% set iniciais = usuario.nome.split()|map("first")|list|batch(2)|first|join|upper %}
+    <button type="button" class="eu" popovertarget="conta" aria-label="Sua conta: {{ usuario.nome }}"><span class="avatar" aria-hidden="true">{{ iniciais }}</span><span class="nome"><strong>{{ usuario.nome }}</strong><small>{{ perfis[usuario.perfil] }}</small></span>{{ icone("desce") }}</button>
+    <section id="conta" class="conta-menu" popover aria-label="Sua conta">
+      <header><span class="avatar" aria-hidden="true">{{ iniciais }}</span><div><strong>{{ usuario.nome }}</strong><small>{{ usuario.email }}</small></div></header>
+      <p class="meu-perfil"><span class="selo APROVADO">{{ perfis[usuario.perfil] }}</span><small>{{ {"LANCADOR": "Você envia boletos, cadastra contas de fornecedores e registra pagamentos.", "APROVADOR": "Você aprova ou rejeita boletos e confirma contas de fornecedores.", "ADMIN": "Você cuida dos usuários e das integrações."}[usuario.perfil] }}</small></p>
+      <nav aria-label="Opções da conta">
+        {% if usuario.perfil == "ADMIN" %}<a href="/painel/usuarios">{{ icone("usuarios") }}<span>Gerenciar usuários</span>{{ icone("entra") }}</a>{% endif %}
+        <a href="/painel/senha">{{ icone("cadeado") }}<span>Trocar senha</span>{{ icone("entra") }}</a>
+      </nav>
+      <form method="post" action="/painel/sair"><button>{{ icone("sair") }}<span>Sair do sistema</span></button></form>
+      <footer>{{ nome_sistema|join(" ") }} · versão {{ versao }}</footer>
+    </section>
+  </div>
+</header>
+{% endif %}
+<main id="conteudo"{% if usuario and vivo %} data-vivo{% endif %}>
+{% if aviso %}<p class="aviso bom" role="status">{{ icone("ok") }}<span>{{ aviso }}</span>{% if proximo and i %}<a href="/painel/boletos/{{ proximo.id }}">Próximo da fila {{ icone("segue") }}</a>{% endif %}</p>{% endif %}
+{% if perigos %}<p class="aviso ruim" role="alert">{{ icone("problema") }}<span><b>Possível invasão.</b> Dados foram alterados fora do sistema. Não pague nada até investigar.</span><a href="/painel/seguranca">Ver detalhes</a></p>{% endif %}
+{% if usuario and erro %}<p class="aviso ruim" role="alert">{{ icone("problema") }}<span>{{ erro }}</span></p>{% endif %}
+{% block corpo %}{% endblock %}
+</main>
+{% if usuario and i %}
+<section id="conversa" class="conversa" popover aria-label="Assistente">
+  <header><h2>{{ icone("assistente") }}Assistente</h2><button type="button" class="fechar" popovertarget="conversa" popovertargetaction="hide" aria-label="Fechar">{{ icone("x") }}</button></header>
+  {% include "_conversa.html" %}
+</section>
+{% endif %}
+</body>
+</html>

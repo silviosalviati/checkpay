@@ -1,0 +1,130 @@
+name: validador-boletos
+
+x-app: &app
+  build: { context: ., target: producao }
+  image: validador-boletos:0.9.1
+  user: "${UID_HOST:-1000}:${GID_HOST:-1000}"   # dono de DADOS_DIR no host
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+
+x-env: &env
+  DATABASE_URL: postgresql+psycopg://boletos:${POSTGRES_PASSWORD:?defina no .env}@banco:5432/boletos
+  AUDITORIA_CHAVE: ${AUDITORIA_CHAVE:?defina no .env}
+  MAX_ARQUIVO_MB: ${MAX_ARQUIVO_MB:-15}
+  PDF_SENHAS: ${PDF_SENHAS:-}
+
+# Rede sem saída para a internet: a IA lê os boletos e não tem para onde mandá-los.
+networks:
+  ia: { internal: true }
+
+services:
+  banco:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: boletos
+      POSTGRES_DB: boletos
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina no .env}
+    volumes: [banco:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U boletos -h 127.0.0.1]
+      interval: 5s
+      retries: 12
+
+  migrar:
+    <<: *app
+    restart: "no"
+    command: [python, -m, boleto_servico.banco]
+    environment: *env
+    depends_on:
+      banco: { condition: service_healthy }
+
+  api:
+    <<: *app
+    environment:
+      <<: *env
+      API_KEY: ${API_KEY:?defina no .env}
+      COOKIE_SEGURO: ${COOKIE_SEGURO:-false}
+      CARENCIA_HORAS: ${CARENCIA_HORAS:-24}
+      DUPLA_APROVACAO_ACIMA: ${DUPLA_APROVACAO_ACIMA:-5000}
+      IA_URL: ${IA_URL-http://ia:8080}
+    networks: [default, ia]
+    ports: ["127.0.0.1:${API_PORTA:-8000}:8000"]
+    volumes: ["${DADOS_DIR:-./dados}:/dados"]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/saude', timeout=3)"]
+      interval: 15s
+      start_period: 15s
+    depends_on:
+      migrar: { condition: service_completed_successfully }
+
+  worker:   # não escalar: ver docstring de worker.py
+    <<: *app
+    command: [python, -m, boleto_servico.worker]
+    init: true
+    mem_limit: 1g
+    environment:
+      <<: *env
+      INTERVALO_SEGUNDOS: ${INTERVALO_SEGUNDOS:-5}
+      RETENCAO_DIAS: ${RETENCAO_DIAS:-90}
+    volumes: ["${DADOS_DIR:-./dados}:/dados"]
+    healthcheck:   # folga para um OCR longo
+      test: [CMD, python, -c, "import os,time; assert time.time()-os.stat('/tmp/worker.vivo').st_mtime < 600"]
+      interval: 30s
+      start_period: 30s
+    depends_on:
+      migrar: { condition: service_completed_successfully }
+
+  modelo:   # baixa uma vez e confere o SHA-256; é o único serviço da IA com internet
+    <<: *app
+    restart: "no"
+    command: [python, -m, boleto_servico.baixar_modelo, /modelos]
+    volumes: ["./modelos:/modelos"]
+
+  ia:
+    image: ghcr.io/ggml-org/llama.cpp@sha256:d7bc6cb6d0c55b20fa7e61fc2dc1398190b89e8911b9cac146fe2aee7a9efcbe
+    user: "${UID_HOST:-1000}:${GID_HOST:-1000}"
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    # Três vagas: perguntas, explicações e leitura dos boletos (ver VAGA_* em ia.py).
+    command: [-m, /modelos/Qwen3.5-4B-Q4_K_M.gguf, -c, "12288", -np, "3", --cache-ram, "512", -t, "${IA_NUCLEOS:-4}", --host, 0.0.0.0, --port, "8080", --jinja, --no-webui]
+    mem_limit: 5g
+    networks: [ia]
+    volumes: ["./modelos:/modelos:ro"]
+    healthcheck:
+      test: [CMD, curl, -fs, "http://127.0.0.1:8080/health"]
+      interval: 15s
+      start_period: 120s
+    depends_on:
+      modelo: { condition: service_completed_successfully }
+
+  analista:   # lê com a IA os boletos já conferidos; a conferência não espera por ele
+    <<: *app
+    command: [python, -m, boleto_servico.analista]
+    init: true
+    mem_limit: 1g
+    environment:
+      <<: *env
+      IA_URL: ${IA_URL-http://ia:8080}
+      IA_PRAZO_SEGUNDOS: "240"
+    networks: [default, ia]
+    volumes: ["${DADOS_DIR:-./dados}:/dados:ro"]
+    healthcheck:
+      test: [CMD, python, -c, "import os,time; assert time.time()-os.stat('/tmp/analista.vivo').st_mtime < 900"]
+      interval: 30s
+      start_period: 30s
+    depends_on:
+      migrar: { condition: service_completed_successfully }
+
+  testes:
+    profiles: [testes]
+    build: { context: ., target: testes }
+
+volumes:
+  banco:

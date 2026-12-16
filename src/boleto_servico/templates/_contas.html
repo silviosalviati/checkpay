@@ -1,0 +1,27 @@
+{% macro situacao_conta(s) %}<span class="selo {{ {'CONFIAVEL': 'VALIDO', 'PENDENTE': 'REVISAR', 'NOVA': 'REVISAR'}.get(s, 'INVALIDO') }}">{{ {"CONFIAVEL": "Confirmada", "PENDENTE": "A confirmar", "NOVA": "Não cadastrada", "RECUSADO": "Recusada", "BLOQUEADA": "Bloqueada"}[s] }}</span>{% endmacro %}
+
+{% macro quantos(n) %}{{ n }} boleto{{ "s" if n != 1 }}{% endmacro %}
+
+{% macro volume(v) %}
+<section class="cartoes tres" aria-label="Volume">
+  <div class="cartao"><span class="bola verde">{{ icone("ok") }}</span><span>Pago<strong>{{ v.pago|brl }}</strong><small class="fraco">{{ quantos(v.pagos) }}</small></span></div>
+  <div class="cartao"><span class="bola azul">{{ icone("pagar") }}</span><span>Aprovado, a pagar<strong>{{ v.aprovado|brl }}</strong><small class="fraco">{{ quantos(v.aprovados) }}</small></span></div>
+  <div class="cartao"><span class="bola neutra">{{ icone("calendario") }}</span><span>Último movimento<strong>{{ v.ultimo|data if v.ultimo else "—" }}</strong></span></div>
+</section>
+{% endmacro %}
+
+{% macro boletos(itens, com_emissor=False) %}
+<table class="lista">
+  <thead class="oculto"><tr><th>Boleto</th><th>Vencimento</th><th>Situação</th><th>Valor</th></tr></thead>
+  <tbody>
+  {% for i in itens %}
+  <tr>
+    <td class="c-nome">{{ emblema(i) }}<div><a href="/painel/boletos/{{ i.id }}">{{ i.emissor if com_emissor else i.arquivo }}</a><small class="fraco">{{ i.arquivo if com_emissor else i.doc.rotulo }}</small></div></td>
+    <td class="c-data">{{ i.vencimento|data }}</td>
+    <td class="c-sit"><span class="ponto p-{{ i.situacao }}">{{ i.situacao|rotulo }}</span>{% if i.status != "VALIDO" %}<span class="selo {{ i.status }}">{{ i.status|rotulo }}</span>{% endif %}</td>
+    <td class="c-valor dir">{{ i.valor|brl }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endmacro %}

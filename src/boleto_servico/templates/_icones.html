@@ -1,0 +1,44 @@
+{% macro icone(nome) %}
+{% set d = {
+"geral": "M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 7h6V4h-6z",
+"decidir": "M9 11l3 3 8-8M20 12v7a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h9",
+"pagar": "M3 6h18v12H3zM3 10h18M7 15h3",
+"problema": "M12 4l9 16H3zM12 10v4M12 17v.5",
+"processando": "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0",
+"historico": "M4 5v5h5M4.5 10A8 8 0 1 1 4 13M12 8v4l3 2",
+"assistente": "M5 5h14v11H11l-4 4v-4H5zM9 9.5h6M9 12.5h4",
+"relatorios": "M4 20h16M7 16v-5M12 16V6M17 16v-8",
+"baixar": "M12 4v11M7 10l5 5 5-5M4 19h16",
+"integracoes": "M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4",
+"usuarios": "M15 20v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1M12 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0M21 20v-1a4 4 0 0 0-3-3.8M16 5.2a3 3 0 0 1 0 5.6",
+"fornecedores": "M4 20V8l8-4 8 4v12M4 20h16M9 20v-5h6v5M9 11h.5M14.5 11h.5",
+"escudo": "M12 3l8 3v6c0 4.5-3.3 7.8-8 9-4.7-1.2-8-4.5-8-9V6zM8.5 12l2.5 2.5 4.5-5",
+"cadeado": "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3",
+"enviar": "M12 16V5M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3",
+"busca": "M17 11a6 6 0 1 1-12 0 6 6 0 0 1 12 0M20 20l-4.8-4.8",
+"barras": "M4 5v14M8 5v14M11 5v14M15 5v14M17.5 5v14M21 5v14",
+"calendario": "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4",
+"documento": "M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6",
+"seg2": "M12 3.5c4 4.5 6 7.5 6 10.5a6 6 0 0 1-12 0c0-3 2-6 6-10.5z",
+"seg3": "M13 3L5 14h6l-1 7 8-11h-6z",
+"seg4": "M4 10a12 12 0 0 1 16 0M7 13.5a7.5 7.5 0 0 1 10 0M10 17a3 3 0 0 1 4 0",
+"seg5": "M4 20h16M5 10h14M12 4l8 6H4zM7 10v10M12 10v10M17 10v10",
+"ok": "M5 12.5l4.5 4.5L19 7.5",
+"menos": "M6 12h12",
+"x": "M6 6l12 12M18 6L6 18",
+"sobe": "M12 19V5M6 11l6-6 6 6",
+"desce": "M7 10l5 5 5-5",
+"entra": "M10 7l5 5-5 5",
+"sair": "M10 4H5v16h5M15 8l4 4-4 4M19 12H9",
+"menu": "M4 7h16M4 12h16M4 17h16",
+"volta": "M19 12H5M11 6l-6 6 6 6",
+"segue": "M5 12h14M13 6l6 6-6 6",
+"copiar": "M9 9h11v11H9zM5 15H4V4h11v1",
+} %}
+<svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ d[nome] }}"/></svg>
+{%- endmacro %}
+
+{% macro emblema(i, grande=False) %}
+{% set tipo, codigo = i.emblema %}
+<span class="emblema{{ ' grande' if grande }}{{ ' b' ~ codigo if tipo == 'banco' }}" aria-hidden="true">{% if tipo == "banco" %}{{ codigo }}{% elif codigo in ("2", "3", "4") %}{{ icone("seg" ~ codigo) }}{% elif codigo in ("1", "5") %}{{ icone("seg5") }}{% else %}{{ icone("documento") }}{% endif %}</span>
+{%- endmacro %}

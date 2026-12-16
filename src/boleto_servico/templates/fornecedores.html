@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "_contas.html" import situacao_conta, quantos %}
+{% block titulo %}Fornecedores{% endblock %}
+{% block corpo %}
+<header class="titulo">
+  <div><h1>Fornecedores</h1><p class="fraco">Quanto foi aprovado e pago, e em que conta o dinheiro entrou.</p></div>
+  <nav class="opcoes" aria-label="Período">{% for k, nome in periodos.items() %}<a href="?por={{ por }}&amp;periodo={{ k }}" {% if k == periodo %}aria-current="true"{% endif %}>{{ nome }}</a>{% endfor %}</nav>
+</header>
+
+{% if pendentes %}
+<section class="cartao destacado">
+  <h2>Contas à espera de confirmação</h2>
+  <ul class="pendentes">
+  {% for d, f in pendentes %}
+    <li><div><b>{{ f.nome }}</b><small>{{ d.rotulo }}</small><small class="fraco">{{ nomes.get(d.proposto_por, "Usuário") }}: “{{ d.como_confirmou }}”</small></div>
+    {% if usuario.perfil == "APROVADOR" %}<form method="post" action="/painel/destinos/{{ d.id }}/confirmar"><button class="botao primario">Confirmar</button></form><form method="post" action="/painel/destinos/{{ d.id }}/recusar"><button class="botao">Recusar</button></form>{% endif %}</li>
+  {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<section class="cartao sem-borda">
+  <div class="cabeca-lista"><nav class="opcoes" aria-label="Agrupar"><a href="?por=fornecedor&amp;periodo={{ periodo }}" {% if por != "conta" %}aria-current="true"{% endif %}>Por fornecedor</a><a href="?por=conta&amp;periodo={{ periodo }}" {% if por == "conta" %}aria-current="true"{% endif %}>Por conta creditada</a></nav>
+  <ul class="legenda"><li class="l-pago">Pago</li><li class="l-aprovado">Aprovado, a pagar</li></ul></div>
+  {% if linhas %}
+  <table class="lista volumes">
+    <thead><tr><th>{{ "Conta creditada" if por == "conta" else "Fornecedor" }}</th><th>Conta</th><th class="dir">Pago</th><th class="dir">A pagar</th><th class="dir">Total</th></tr></thead>
+    <tbody>
+    {% for l in linhas %}
+    <tr>
+      <td class="c-nome"><div><a href="{{ l.link }}">{{ l.nome }}</a><small class="fraco">{{ l.detalhe }}</small>
+        {% if maior %}{% set p = (l.vol.pago / maior * 100)|round(1) %}{% set a = (l.vol.aprovado / maior * 100)|round(1) %}
+        <svg class="barra" width="100%" height="8" role="img" aria-label="Pago {{ l.vol.pago|brl }}, a pagar {{ l.vol.aprovado|brl }}">{% if p %}<rect class="v-pago" width="{{ p }}%" height="8" rx="3"/>{% endif %}{% if a %}<svg x="{{ p }}%" overflow="visible"><rect class="v-aprovado" x="{{ 2 if p else 0 }}" width="{{ a }}%" height="8" rx="3"/></svg>{% endif %}</svg>{% endif %}</div></td>
+      <td class="c-sit">{{ situacao_conta(l.situacao) }}{% if l.contas and l.contas > 1 %}<small class="fraco">{{ l.contas }} contas</small>{% endif %}</td>
+      <td class="c-pago dir">{{ l.vol.pago|brl }}<small class="fraco">{{ quantos(l.vol.pagos) }}</small></td>
+      <td class="c-apagar dir">{{ l.vol.aprovado|brl }}<small class="fraco">{{ quantos(l.vol.aprovados) }}</small></td>
+      <td class="c-valor dir">{{ l.vol.total|brl }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+    <tfoot><tr><th scope="row">Total</th><td></td><td class="dir">{{ total|sum("pago")|brl }}</td><td class="dir">{{ total|sum("aprovado")|brl }}</td><td class="c-valor dir">{{ (total|sum("pago") + total|sum("aprovado"))|brl }}</td></tr></tfoot>
+  </table>
+  {% else %}
+  <div class="vazio">{{ icone("fornecedores") }}<h2>Nenhum fornecedor cadastrado</h2><p>O cadastro é feito no próprio boleto, na parte “Para onde vai o dinheiro”.</p></div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "_contas.html" import situacao_conta, quantos, volume, boletos with context %}
+{% block titulo %}{{ f.nome }}{% endblock %}
+{% block corpo %}
+<div class="migalha"><a href="/painel/fornecedores">{{ icone("volta") }}Fornecedores</a></div>
+<header class="titulo"><div><h1>{{ f.nome }}</h1><p class="fraco">{{ f.documento_mascarado or "Sem CPF/CNPJ no cadastro" }} · cadastrado por {{ nomes.get(f.criado_por, "usuário") }} em {{ momento(f.criado_em) }}</p></div></header>
+{% if not integro %}<p class="aviso ruim" role="alert">{{ icone("problema") }}<span>Este cadastro foi alterado fora do sistema. Todos os boletos deste fornecedor estão travados.</span></p>{% endif %}
+{{ volume(vol) }}
+<section class="cartao sem-borda">
+  <div class="cabeca-lista"><h2>Contas que recebem</h2></div>
+  <table class="lista volumes">
+    <thead><tr><th>Conta</th><th>Situação</th><th class="dir">Pago</th><th class="dir">A pagar</th></tr></thead>
+    <tbody>
+    {% for d in contas %}{% set v = vol_conta.get((f.id, d.chave), vazio) %}
+    <tr>
+      <td class="c-nome"><div><a href="/painel/contas/{{ d.chave }}">{{ d.rotulo }}</a><small class="fraco quebra">{{ nomes.get(d.proposto_por, "Usuário") }}: “{{ d.como_confirmou }}”{% if d.decidido_por %} · {{ "confirmada" if d.situacao == "CONFIAVEL" else "recusada" }} por {{ nomes.get(d.decidido_por, "usuário") }}{% endif %}</small></div></td>
+      <td class="c-sit">{{ situacao_conta("BLOQUEADA" if d.chave in bloqueadas else d.situacao) }}</td>
+      <td class="c-pago dir">{{ v.pago|brl }}<small class="fraco">{{ quantos(v.pagos) }}</small></td>
+      <td class="c-apagar dir">{{ v.aprovado|brl }}<small class="fraco">{{ quantos(v.aprovados) }}</small></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+<section class="cartao sem-borda espaco"><div class="cabeca-lista"><h2>Boletos</h2><span class="fraco">{{ quantos(itens|length) }}{% if itens|length == 50 %}, os mais recentes{% endif %}</span></div>{{ boletos(itens) }}</section>
+{% endblock %}

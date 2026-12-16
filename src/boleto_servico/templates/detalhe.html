@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% block titulo %}{{ i.valor|brl }} · {{ i.emissor }}{% endblock %}
+{% set lendo = i.status in ("PENDENTE", "PROCESSANDO") %}
+{% block cabeca %}{% if lendo %}<noscript><meta http-equiv="refresh" content="4"></noscript>{% endif %}{% endblock %}
+{% block corpo %}
+{% set dias = i.dias(hoje) %}
+{% set aberto = i.situacao in ("AGUARDANDO", "APROVADO") %}
+{% set rel = i.relatorio %}
+<div class="migalha"><a href="/painel?aba={{ {'PAGO': 'historico', 'REJEITADO': 'historico', 'APROVADO': 'pagar'}.get(i.situacao, 'problema' if i.status in ('INVALIDO', 'NAO_LIDO', 'ERRO') else 'decidir') }}">{{ icone("volta") }}Voltar à lista</a><span class="fraco">{{ i.arquivo }}</span></div>
+<div class="detalhe">
+<section class="original" aria-label="Documento original">
+  {% if paginas %}
+    {% for n in range(1, paginas + 1) %}<img src="/painel/boletos/{{ i.id }}/pagina/{{ n }}" alt="Documento original, página {{ n }}" loading="lazy">{% endfor %}
+  {% elif i.doc.arquivo_expurgado_em %}<div class="vazio"><h2>Arquivo apagado</h2><p>O prazo de retenção terminou em {{ momento(i.doc.arquivo_expurgado_em) }}.</p></div>
+  {% elif tem_arquivo %}<div class="vazio">{{ icone("problema") }}<h2>Não foi possível mostrar o documento</h2><p>{{ erro_original or "" }}</p></div>
+  {% else %}<div class="vazio">{{ icone("processando") }}<h2>O documento aparece aqui quando a leitura terminar</h2></div>{% endif %}
+</section>
+
+<section class="ficha">
+  {% if lendo %}
+  <div class="bloco lendo" data-lendo>
+    <div class="agora" role="status"><span class="girando" aria-hidden="true"></span><div><h2>{{ andando.titulo }}</h2><p class="fraco">{{ andando.explica }}</p></div></div>
+    <ol>{% for texto, estado in andando.passos %}<li class="{{ estado }}"><span>{{ icone("ok") if estado == "feito" }}</span>{{ texto }}{% if estado == "atual" %}<small class="fraco" data-ha="{{ andando.ha }}"></small>{% endif %}</li>{% endfor %}</ol>
+    {% if i.doc.tentativas > 1 %}<p class="nota">A leitura falhou e o sistema está tentando de novo (tentativa {{ i.doc.tentativas }}).</p>{% endif %}
+    <p class="nota" data-demora hidden>Está demorando mais que o normal. Se passar de 10 minutos, avise o administrador.</p>
+    <p class="nota">Você pode sair desta tela. A leitura continua e o resultado fica guardado.</p>
+  </div>
+  {% else %}
+  <div class="veredito v-{{ veredito.resultado }}" role="status">{{ icone({"FALSO": "x", "VERDADEIRO": "escudo", "PARECE_VERDADEIRO": "ok", "EM_ANALISE": "processando"}.get(veredito.resultado, "problema")) }}
+    <div><h2>{{ veredito.titulo }}</h2>{% for m in veredito.motivos[:3] %}<p>{{ m }}</p>{% endfor %}</div></div>
+  {% endif %}
+  <div class="bloco principal">
+    <div class="quem">{{ emblema(i, True) }}<div><b>{{ i.emissor }}</b><small class="fraco">{{ (rel.impresso or {}).documento_beneficiario or "CPF/CNPJ do beneficiário não encontrado" }}</small></div></div>
+    <h1>{{ i.valor|brl }}</h1>
+    <p class="vence">{% if i.vencimento %}Vencimento {{ i.vencimento|data }}{% if aberto %} <b class="{{ 'tom-ruim' if dias < 0 else 'tom-atencao' if dias <= 1 else 'fraco' }}">{{ dias|prazo }}</b>{% endif %}{% elif not lendo %}Vencimento não encontrado{% endif %}</p>
+    <ol class="etapas" aria-label="Andamento do boleto">{% for nome, estado in etapas %}<li class="{{ estado }}"><span>{{ icone("ok") if estado == "feito" else icone("x") if estado == "falha" }}</span>{{ nome }}</li>{% endfor %}</ol>
+  </div>
+
+  {% if i.chave or i.travas %}
+  <div class="bloco">
+    <h2>Para onde vai o dinheiro</h2>
+    {% if i.chave %}
+    <p class="conta">{{ icone("cadeado" if i.conta_situacao == "CONFIAVEL" and not i.conta_bloqueada else "problema") }}<span><a href="/painel/contas/{{ i.chave }}">{{ i.doc.rotulo }}</a><small class="fraco">{% if i.fornecedor_id %}<a href="/painel/fornecedores/{{ i.fornecedor_id }}">{{ i.doc.fornecedor_nome }}</a>{% else %}Fornecedor não cadastrado{% endif %}</small></span><span class="selo {{ 'INVALIDO' if i.conta_bloqueada else {'CONFIAVEL': 'VALIDO', 'RECUSADO': 'INVALIDO'}.get(i.conta_situacao, 'REVISAR') }}">{{ "Bloqueada" if i.conta_bloqueada else {"CONFIAVEL": "Confirmada", "PENDENTE": "A confirmar", "RECUSADO": "Recusada"}.get(i.conta_situacao, "Nova") }}</span></p>
+    {% endif %}
+    {% if i.sinais or (i.travas and aberto) %}
+    <ul class="motivos">
+      {% for t in i.travas if aberto %}<li class="{{ 'CRITICA' if 'Não pague' in t or 'violada' in t or i.conta_bloqueada or i.conta_situacao == 'RECUSADO' else '' }}">{{ icone("cadeado") }}<div>{{ t }}</div></li>{% endfor %}
+      {% for s in i.sinais %}<li class="{{ {'ALTO': 'CRITICA', 'INFO': 'BAIXA'}.get(s.nivel, '') }}">{{ icone("menos" if s.nivel == "INFO" else "problema") }}<div>{{ s.texto }}</div></li>{% endfor %}
+    </ul>
+    {% endif %}
+    {% if cadastrar and usuario.perfil == "LANCADOR" %}
+    <details class="passo" open>
+      <summary>Cadastrar esta conta</summary>
+      <form method="post" action="/painel/boletos/{{ i.id }}/conta">
+        <p class="fraco">Use o contrato ou um telefone que você já tinha. Não ligue para o número que está no boleto: ele pode ser do golpista.</p>
+        {% if not i.fornecedor_id %}<label>Nome do fornecedor <input name="nome" required minlength="2" maxlength="100" autocomplete="off"></label>{% endif %}
+        <label>CPF/CNPJ do contrato {% if i.chave[0] == "8" %}<small class="fraco">opcional em conta de consumo</small>{% endif %}<input name="documento" autocomplete="off" {% if i.chave[0] != "8" %}required{% endif %}></label>
+        <label>Como você confirmou a conta? <textarea name="como" rows="2" minlength="10" maxlength="500" required placeholder="Ex.: liguei para o telefone do contrato e confirmei com o financeiro"></textarea></label>
+        <button class="botao primario">Enviar para confirmação</button>
+      </form>
+    </details>
+    {% elif i.conta_situacao == "PENDENTE" and usuario.perfil == "APROVADOR" %}
+    <div class="passo">
+      <p><b>{{ nomes.get(i.doc.proposto_por, "Usuário") }}</b> cadastrou esta conta e informou: <q>{{ i.doc.como_confirmou }}</q></p>
+      <div class="par">
+        <form method="post" action="/painel/destinos/{{ i.doc.destino_id }}/confirmar"><input type="hidden" name="boleto" value="{{ i.id }}"><button class="botao primario">Confirmar conta</button></form>
+        <form method="post" action="/painel/destinos/{{ i.doc.destino_id }}/recusar"><input type="hidden" name="boleto" value="{{ i.id }}"><button class="botao">Recusar conta</button></form>
+      </div>
+    </div>
+    {% elif cadastrar and usuario.perfil != "LANCADOR" %}<p class="fraco">Um lançador precisa cadastrar a conta antes da aprovação.</p>{% endif %}
+  </div>
+  {% endif %}
+
+  {% if barras %}
+  <div class="bloco pagamento">
+    <h2>Pagar este boleto</h2>
+    <p class="fraco">Depois de colar no banco, veja se os números são iguais a estes. Há vírus que trocam o código copiado.</p>
+    <p class="digitos">{{ i.linha|linha }}</p>
+    <button type="button" class="botao" data-copiar="{{ i.linha }}">{{ icone("copiar") }}<span>Copiar linha digitável</span></button>
+    <button type="button" class="botao so-tela-grande" popovertarget="barras">{{ icone("barras") }}Mostrar código de barras</button>
+    <div id="barras" class="barras" popover>
+      <svg width="{{ barras[1] * 2 }}" height="120" viewBox="0 0 {{ barras[1] * 2 }} 120" role="img" aria-label="Código de barras">{% for x, l in barras[0] %}<rect x="{{ x * 2 }}" y="0" width="{{ l * 2 }}" height="120"/>{% endfor %}</svg>
+      <p>Aponte a câmera do app do banco para o código.</p>
+      <button type="button" class="botao" popovertarget="barras" popovertargetaction="hide">Fechar</button>
+    </div>
+    {% if "conferir" in acoes %}
+    <form class="passo" method="post" action="/painel/boletos/{{ i.id }}/conferir">
+      <h3>Antes de confirmar no banco</h3>
+      <p class="fraco">Leia o boleto no app do banco e pare na tela de confirmação. Digite aqui o que o banco mostra.</p>
+      {% if i.doc.fornecedor_documento %}<label>CPF/CNPJ do beneficiário no banco <input name="documento" required autocomplete="off"></label>
+      {% else %}<label>Nome do beneficiário no banco <input name="nome" required autocomplete="off"></label>{% endif %}
+      <label>Valor no banco <input name="valor" inputmode="decimal" required autocomplete="off" placeholder="0,00"></label>
+      <label>Motivo da diferença <small class="fraco">só se o valor mudou</small><input name="justificativa" maxlength="500" autocomplete="off"></label>
+      <button class="botao primario">Conferir</button>
+    </form>
+    {% endif %}
+    {% if "pagar" in acoes %}
+    <form method="post" action="/painel/boletos/{{ i.id }}/pagar"><button class="botao primario">Marcar como pago</button></form>
+    <p class="fraco">O beneficiário foi conferido. Confirme o pagamento no app do banco e depois registre aqui.</p>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {% if i.doc.ia_situacao == "PRONTA" or habitual or categoria[0] %}
+  <div class="bloco leitura">
+    <h2>{{ icone("assistente") }}Leitura inteligente</h2>
+    {% if i.doc.ia_descricao %}<p>{{ i.doc.ia_descricao }}</p>{% endif %}
+    {% if i.doc.ia_beneficiario %}<p class="fraco">Nome impresso no boleto: {{ i.doc.ia_beneficiario }}</p>{% endif %}
+    {% if habitual %}<ul class="checagem">{% for ok, texto in habitual %}<li class="{{ 'sim' if ok else 'nao' }}">{{ icone("ok" if ok else "menos") }}<span>{{ texto }}</span></li>{% endfor %}</ul>{% endif %}
+    <form class="ensinar" method="post" action="/painel/boletos/{{ i.id }}/categoria">
+      <label>Categoria <select name="categoria" required>{% if not categoria[0] %}<option value="">Escolha</option>{% endif %}{% for k in categorias %}<option{% if k == categoria[0] %} selected{% endif %}>{{ k }}</option>{% endfor %}</select></label>
+      <button class="botao">{{ "Salvar" if categoria[1] == "equipe" else "Confirmar" }}</button>
+      <small class="fraco">{{ {"equipe": "Definida pela equipe.", "aprendida": "Aprendida com uma correção anterior.", "ia": "Sugerida pela IA. Ao confirmar, o sistema aprende."}[categoria[1]] if categoria[0] else "Ao escolher, o sistema aprende para os próximos." }}</small>
+    </form>
+  </div>
+  {% elif tem_ia and not lendo and i.status in ("VALIDO", "REVISAR", "INVALIDO") and not i.doc.ia_situacao %}
+  <div class="bloco agora" data-lendo role="status"><span class="girando" aria-hidden="true"></span><div><h2>{% if andando.ia_ha is not none %}A IA está lendo este boleto <small class="fraco" data-ha="{{ andando.ia_ha }}"></small>{% else %}A IA vai ler este boleto em seguida{% endif %}</h2><p class="fraco">Costuma levar até 40 segundos. A conferência abaixo já está completa.</p></div></div>
+  {% endif %}
+
+  {% if rel.divergencias or rel.avisos or conferencias %}
+  <div class="bloco">
+    <h2>Conferência</h2>
+    {% if rel.divergencias or rel.avisos %}
+    <ul class="motivos">
+      {% for d in rel.divergencias or [] %}<li class="{{ d.severidade }}">{{ icone("menos" if d.severidade == "BAIXA" else "x" if d.severidade == "CRITICA" else "problema") }}<div>{{ d.motivo_da_falha }}{% if d.valor_esperado and d.severidade != "BAIXA" %}<small>No código ou documento: <b>{{ d.valor_no_boleto|legivel(d.campo) }}</b><br>Comparado com: <b>{{ d.valor_esperado|legivel(d.campo) }}</b></small>{% endif %}</div></li>{% endfor %}
+      {% for a in rel.avisos or [] %}<li class="MEDIA">{{ icone("problema") }}<div>{{ a }}</div></li>{% endfor %}
+    </ul>
+    {% endif %}
+    {% if i.duplicado_de %}<p><a href="/painel/boletos/{{ i.duplicado_de }}">Ver o boleto recebido antes</a></p>{% endif %}
+    <ul class="checagem">
+      {% for ok, texto in conferencias %}<li class="{{ 'sim' if ok else 'nao' }}">{{ icone("ok" if ok else "menos") }}<span>{{ texto }}</span></li>{% endfor %}
+    </ul>
+    {% if i.linha %}<p class="nota">Só o banco sabe quem é o dono da conta. Por isso, antes de pagar, o sistema pede o beneficiário que o banco mostrar.</p>{% endif %}
+  </div>
+  {% endif %}
+
+  {% if "aprovar" in acoes or "rejeitar" in acoes %}
+  <div class="bloco decisao">
+    {% if i.situacao == "AGUARDANDO" and i.dupla and not i.travas %}<p class="fraco">Exige dois aprovadores, porque {{ i.dupla|join(" e ") }}. {% if i.aprovadores %}Já aprovou: {{ nomes.get(i.aprovadores[0], "usuário") }}.{% endif %}</p>{% endif %}
+    {% if "aprovar" in acoes %}
+    <form method="post" action="/painel/boletos/{{ i.id }}/aprovar">
+      {% if exige.aprovar %}<label>Por que pode ser aprovado? <textarea name="justificativa" rows="2" minlength="5" maxlength="500" required></textarea></label>{% endif %}
+      <button class="botao primario">Aprovar</button>
+    </form>
+    {% endif %}
+    <details>
+      <summary class="botao">{{ "Cancelar aprovação" if i.situacao == "APROVADO" else "Rejeitar" }}</summary>
+      <form method="post" action="/painel/boletos/{{ i.id }}/rejeitar">
+        <label>Motivo da rejeição <textarea name="justificativa" rows="2" minlength="5" maxlength="500" required></textarea></label>
+        <label class="marcar"><input type="checkbox" name="fraude" value="true"{% if veredito.resultado == "FALSO" or i.sinais|selectattr("nivel", "equalto", "ALTO")|list %} checked{% endif %}><span>Suspeita de fraude{% if avisa_chat %}<small class="fraco">O grupo do Google Chat será avisado</small>{% endif %}</span></label>
+        <button class="botao perigo">Confirmar rejeição</button>
+      </form>
+    </details>
+  </div>
+  {% endif %}
+
+  <div class="bloco">
+    <h2>Registro</h2>
+    <ol class="trilha">
+    {% for r, det in trilha if r.evento != "ORIGINAL_VISTO" %}<li><b>{{ eventos.get(r.evento, r.evento) }}</b><span class="fraco">{% if det.usuario %}{{ nomes.get(det.usuario, "usuário") }}, {% endif %}{{ momento(r.momento) }}</span>{% if det.justificativa %}<q>{{ det.justificativa }}</q>{% endif %}</li>{% endfor %}
+    </ol>
+    {% set vistos = trilha|selectattr("0.evento", "equalto", "ORIGINAL_VISTO")|list %}
+    {% if vistos %}
+    <details class="vistos"><summary>Quem viu o documento ({{ vistos|length }})</summary>
+      <ol class="trilha">{% for r, det in vistos[-30:]|reverse %}<li><span>{{ nomes.get(det.usuario, "usuário") }}</span><span class="fraco">{{ momento(r.momento) }}, página {{ det.pagina }}</span></li>{% endfor %}</ol>
+    </details>
+    {% endif %}
+  </div>
+</section>
+</div>
+{% endblock %}

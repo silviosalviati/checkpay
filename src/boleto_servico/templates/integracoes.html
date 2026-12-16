@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block titulo %}Integrações{% endblock %}
+{% block corpo %}
+<header class="titulo"><div><h1>Integrações</h1><p class="fraco">Avise a equipe onde ela já conversa.</p></div></header>
+<div class="equipe">
+<div class="lado">
+<form class="cartao formulario largo" method="post" action="/painel/integracoes/google-chat">
+  <div class="linha-titulo"><h2>Google Chat</h2><span class="selo {{ 'VALIDO' if conf }}">{{ "Ligado" if conf else "Desligado" }}</span></div>
+  <p>O grupo recebe um alerta quando um boleto é negado por suspeita de fraude: o sistema o considerou falso, o banco mostrou outro beneficiário ou um aprovador rejeitou marcando fraude.</p>
+  <label>Link do webhook <input name="url" type="password" autocomplete="off" maxlength="500" {% if not conf %}required{% endif %} placeholder="{{ 'Já configurado. Preencha só para trocar' if conf else 'https://chat.googleapis.com/v1/spaces/...' }}"></label>
+  <label>Endereço do painel <small class="fraco">opcional, cria o botão “Abrir no sistema”</small><input name="painel" type="url" autocomplete="off" maxlength="200" value="{{ painel if painel is defined else conf.painel_url if conf else '' }}" placeholder="https://contas.suaempresa.com.br"></label>
+  <p class="fraco">Ao salvar, uma mensagem de teste vai para o grupo. Se ela não chegar, nada é gravado.</p>
+  <div class="ferramentas"><button class="botao primario">{{ "Salvar e testar de novo" if conf else "Testar e ligar" }}</button>
+  {% if conf %}<button class="botao" formaction="/painel/integracoes/google-chat/desligar" formnovalidate>Desligar</button>{% endif %}</div>
+</form>
+<section class="cartao sem-borda">
+  <div class="cabeca-lista"><h2>Últimos alertas</h2></div>
+  {% if ultimos %}<table class="lista"><thead><tr><th>Boleto</th><th>Motivo</th><th>Envio</th></tr></thead><tbody>
+  {% for n in ultimos %}<tr><td class="c-nome"><div><a href="/painel/boletos/{{ n.documento_id }}">{{ n.conteudo.emissor }}</a><small class="fraco">{{ "R$ " ~ n.conteudo.valor if n.conteudo.valor else "Valor não identificado" }}</small></div></td><td class="c-data">{{ {"SISTEMA": "Falso", "BANCO": "Outro beneficiário", "PESSOA": "Rejeitado"}[n.conteudo.origem] }}</td><td class="c-sit"><span class="selo {{ {'ENVIADA': 'VALIDO', 'FALHOU': 'INVALIDO'}.get(n.status, 'REVISAR') }}">{{ {"ENVIADA": "Enviado", "FALHOU": "Não enviado"}.get(n.status, "Tentando") }}</span></td></tr>{% endfor %}
+  </tbody></table>{% else %}<p class="fraco recuo">Nenhum alerta até agora.</p>{% endif %}
+</section>
+</div>
+<aside class="cartao">
+  <h2>Como criar o webhook</h2>
+  <ol class="passos">
+    <li>No computador, abra chat.google.com e entre no grupo que vai receber os alertas.</li>
+    <li>Clique na seta ao lado do nome do grupo e em <b>Apps e integrações</b>.</li>
+    <li>Clique em <b>Adicionar webhooks</b>. Se a opção não aparecer, o TI da empresa precisa liberar.</li>
+    <li>Dê um nome, como “{{ nome_sistema|join(" ") }}”, e salve.</li>
+    <li>Copie o link e cole aqui.</li>
+  </ol>
+  <p class="nota">Quem tem esse link consegue escrever no grupo. Não mande por e-mail. O alerta leva fornecedor, valor, vencimento e motivo. CPF e CNPJ vão mascarados e a linha digitável não vai.</p>
+</aside>
+</div>
+{% endblock %}

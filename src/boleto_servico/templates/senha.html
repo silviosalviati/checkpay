@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block titulo %}Trocar senha{% endblock %}
+{% block corpo %}
+<header class="titulo"><h1>Trocar senha</h1></header>
+<form class="formulario cartao" method="post" action="/painel/senha">
+  {% if usuario.trocar_senha %}<p>Sua senha é provisória. Crie a sua para continuar.</p>{% endif %}
+  <label>Senha atual <input name="atual" type="password" autocomplete="current-password" required></label>
+  <label>Nova senha <small class="fraco">mínimo de 6 caracteres</small><input name="nova" type="password" autocomplete="new-password" minlength="6" required></label>
+  <label>Repita a nova senha <input name="repetida" type="password" autocomplete="new-password" minlength="6" required></label>
+  <button class="botao primario">Salvar nova senha</button>
+  <p class="fraco">Depois de salvar, você entra de novo com a senha nova.</p>
+</form>
+{% endblock %}

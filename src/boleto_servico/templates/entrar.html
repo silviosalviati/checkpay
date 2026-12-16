@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block titulo %}Entrar{% endblock %}
+{% block corpo %}
+<div class="acesso">
+  <div class="capa">
+    <p class="marca"><img src="/estatico/marca.svg" alt="" width="40" height="40"><span>{{ nome_sistema[0] }} <i>{{ nome_sistema[1] }}</i></span></p>
+    <div><h2>Confira antes de pagar.</h2>
+    <ul>
+      <li>{{ icone("escudo") }}<span>Cada boleto é conferido do código de barras à conta que recebe</span></li>
+      <li>{{ icone("assistente") }}<span>Inteligência artificial que roda aqui dentro, sem enviar seus dados</span></li>
+      <li>{{ icone("historico") }}<span>Tudo registrado: quem enviou, quem aprovou e quem pagou</span></li>
+    </ul></div>
+  </div>
+  <form method="post" action="/painel/entrar">
+    <h1>Entrar</h1>
+    <p class="fraco">Entre com a conta criada pelo administrador.</p>
+    {% if erro %}<p class="aviso ruim" role="alert">{{ erro }}</p>{% endif %}
+    <label>E-mail <input name="email" type="email" autocomplete="username" required autofocus value="{{ email or '' }}"></label>
+    <label>Senha <input name="senha" type="password" autocomplete="current-password" required></label>
+    <button class="botao primario">Entrar</button>
+    <p class="fraco">Esqueceu a senha? Peça uma nova ao administrador.</p>
+  </form>
+</div>
+{% endblock %}

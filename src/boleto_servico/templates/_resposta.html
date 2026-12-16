@@ -1,0 +1,11 @@
+<article class="fala">
+  {% if pergunta %}<p class="feita">{{ pergunta }}</p>{% endif %}
+  <div class="turno"><span class="rosto">{{ icone("assistente") }}</span><div class="dada">
+    <p>{{ r.texto }}</p>
+    {% if r.itens %}<ul class="achados">{% for i in r.itens %}<li><a href="/painel/boletos/{{ i.id }}"><span><b>{{ i.emissor }}</b><small>{{ i.vencimento|data }} · {{ "Repetido" if i.duplicado_de else i.situacao|rotulo }}</small></span><strong>{{ i.valor|brl }}</strong></a></li>{% endfor %}</ul>{% endif %}
+    {% if r.esperados %}<p class="sub">Ainda devem chegar</p><ul class="achados">{% for e in r.esperados %}<li><a href="/painel/boletos/{{ e.ultimo }}"><span><b>{{ e.nome }}</b><small>perto de {{ e.data|data }}</small></span><strong>{{ e.valor|brl }}</strong></a></li>{% endfor %}</ul>{% endif %}
+    {% if r.linhas %}<ul class="achados">{% for nome, v in r.linhas %}<li><span>{{ nome }}</span><strong>{{ v|brl }}</strong></li>{% endfor %}</ul>{% endif %}
+    {% if r.link %}<a class="mais" href="{{ r.link[1] }}">{{ r.link[0] }}</a>{% endif %}
+    <small class="origem">{% if r.da_ia %}Explicação escrita pela IA. Confira antes de agir.{% elif r.entendi %}{{ r.entendi }}{% endif %}</small>
+  </div></div>
+</article>

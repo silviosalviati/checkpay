@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "_contas.html" import quantos %}
+{% block titulo %}Relatórios{% endblock %}
+{% block corpo %}
+<header class="titulo">
+  <div><h1>Relatórios</h1><p class="fraco">Para onde vai o dinheiro e o que vem pela frente.</p></div>
+  <div class="ferramentas"><nav class="opcoes" aria-label="Período">{% for k, nome in periodos.items() %}<a href="?periodo={{ k }}" {% if k == periodo %}aria-current="true"{% endif %}>{{ nome }}</a>{% endfor %}</nav>
+  <a class="botao" href="/painel/relatorios.csv?periodo={{ periodo }}">{{ icone("baixar") }}Exportar para Excel</a></div>
+</header>
+<section class="indicadores tres" aria-label="Resumo do período">
+  <div class="cartao"><span>Pago</span><strong>{{ r.pago|brl }}</strong><small class="fraco">{{ quantos(r.pagos) }}</small></div>
+  <div class="cartao"><span>Pagamentos barrados</span><strong>{{ r.barrado|brl }}</strong><small class="fraco">{{ quantos(r.barrados) }} com código ou conta irregular</small></div>
+  <div class="cartao"><span>Tempo até a decisão</span><strong>{% if r.horas_decisao is none %}—{% elif r.horas_decisao < 1 %}menos de 1 h{% elif r.horas_decisao < 48 %}{{ r.horas_decisao|round|int }} h{% else %}{{ (r.horas_decisao / 24)|round|int }} dias{% endif %}</strong><small class="fraco">do recebimento à aprovação, na metade dos casos</small></div>
+</section>
+<section class="cartao agenda">
+  <div class="agenda-topo"><h2>Mês a mês, por vencimento</h2><ul class="legenda"><li class="l-aprovado">Pago</li><li class="l-falta">Em aberto</li><li class="l-previsto">Deve chegar</li></ul></div>
+  {% if topo %}
+  <div class="grafico"><div class="escala" aria-hidden="true"><span>{{ topo|curto }}</span><span>{{ (topo / 2)|curto }}</span><span>0</span></div>
+  <div class="colunas por-mes">
+  {% for m in grafico %}
+    {% set y = namespace(v=altura + 4) %}
+    <div class="coluna" tabindex="0" aria-label="{{ m.rotulo }}: pago {{ m.pago|brl }}, em aberto {{ m.aberto|brl }}, deve chegar {{ m.previsto|brl }}">
+      <svg width="100%" height="{{ altura + 4 }}" aria-hidden="true">{% for classe, h in (("aprovado", m.alturas[0]), ("falta", m.alturas[1]), ("previsto", m.alturas[2])) if h %}{% set y.v = y.v - h %}<rect class="{{ classe }}" x="0" y="{{ y.v }}" width="100%" height="{{ h - 2 if not loop.first and h > 4 else h }}" rx="3"/>{% endfor %}</svg>
+      <span class="eixo">{{ m.rotulo }}</span>
+      <span class="dica" aria-hidden="true"><b>{{ m.total|brl }}</b>{% if m.pago %}Pago: {{ m.pago|brl }}<br>{% endif %}{% if m.aberto %}Em aberto: {{ m.aberto|brl }}<br>{% endif %}{% if m.previsto %}Deve chegar: {{ m.previsto|brl }}{% endif %}</span>
+    </div>
+  {% endfor %}
+  </div></div>
+  {% else %}<div class="vazio">{{ icone("relatorios") }}<h2>Ainda não há valores para mostrar</h2></div>{% endif %}
+</section>
+<div class="duas">
+<section class="cartao"><h2>Gastos por categoria</h2>
+  {% if r.categorias %}{% set maior = r.categorias[0][1] %}<ul class="ranking">{% for nome, v in r.categorias %}<li><span>{{ nome }}</span><strong>{{ v|brl }}</strong><svg width="100%" height="8" aria-hidden="true"><rect class="v-aprovado" width="{{ [(v / maior * 100)|round(1), 1]|max }}%" height="8" rx="4"/></svg></li>{% endfor %}</ul>
+  {% else %}<p class="fraco">Aprove boletos para ver os gastos por categoria.</p>{% endif %}
+</section>
+<section class="cartao sem-borda">
+  <div class="cabeca-lista"><h2>Contas mensais que devem chegar</h2></div>
+  {% if esperados %}
+  <table class="lista"><thead><tr><th>Fornecedor</th><th>Vencimento esperado</th><th class="dir">Valor provável</th></tr></thead><tbody>
+  {% for e in esperados %}<tr><td class="c-nome"><div><a href="/painel/boletos/{{ e.ultimo }}">{{ e.nome }}</a><small class="fraco">{{ e.categoria or "Sem categoria" }}</small></div></td><td class="c-data">{{ e.data|data }}{% if e.data < hoje %}<small class="tom-atencao">ainda não chegou</small>{% endif %}</td><td class="c-valor dir">{{ e.valor|brl }}</td></tr>{% endfor %}
+  </tbody></table>
+  {% else %}<p class="fraco recuo">Depois de três meses seguidos do mesmo fornecedor, o sistema aprende o dia e o valor, e avisa quando o boleto não chega.</p>{% endif %}
+</section>
+</div>
+{% endblock %}

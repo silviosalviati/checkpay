@@ -1,0 +1,16 @@
+{% set desenho = {"boleto": "decidir", "hoje": "processando", "semana": "pagar", "golpes": "escudo", "previsao": "historico", "gastos": "relatorios"} %}
+<div class="falas" data-falas aria-live="polite">
+  {% if r %}{% include "_resposta.html" %}{% else %}
+  <div class="boas-vindas"><span class="rosto">{{ icone("assistente") }}</span>
+    {% if aba == "assistente" %}<h1>Olá, {{ usuario.nome.split()[0] }}. O que você quer saber?</h1>{% else %}<h3>Olá, {{ usuario.nome.split()[0] }}. O que você quer saber?</h3>{% endif %}
+    <p class="fraco">{% if i %}Pergunte sobre este boleto ou sobre qualquer conta.{% else %}Boletos, fornecedores, gastos ou golpes: os valores vêm direto do sistema.{% endif %}</p></div>{% endif %}
+</div>
+<div class="pergunta">
+  {# Formulário à parte: no mesmo, o Enter acionaria a primeira sugestão. #}
+  <form class="sugestoes" method="post" action="/painel/assistente" data-conversa>{% if i %}<input type="hidden" name="boleto" value="{{ i.id }}">{% endif %}{% for k, t in atalhos.items() if (k != "boleto" or i) and (not i or k in ("boleto", "golpes", "semana")) %}<button name="atalho" value="{{ k }}">{{ icone(desenho[k]) }}<span>{{ t }}</span></button>{% endfor %}</form>
+  {% if tem_ia %}
+  <form class="linha-pergunta" method="post" action="/painel/assistente" data-conversa>{% if i %}<input type="hidden" name="boleto" value="{{ i.id }}">{% endif %}<input name="pergunta" required minlength="3" maxlength="300" autocomplete="off" aria-label="Sua pergunta" placeholder="Escreva sua pergunta"{% if aba == "assistente" %} autofocus{% endif %}><button class="botao primario" aria-label="Enviar pergunta">{{ icone("sobe") }}</button></form>
+  <p class="nota-ia">A IA roda neste servidor e nada sai daqui. Ela não aprova nem paga.</p>
+  {% endif %}
+</div>
+<template data-espera><article class="fala"><p class="feita"></p><div class="turno"><span class="rosto">{{ icone("assistente") }}</span><div class="dada"><p class="pensando" role="status"><span class="oculto">Consultando</span><i></i><i></i><i></i></p></div></div></article></template>

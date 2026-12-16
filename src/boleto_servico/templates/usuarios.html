@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block titulo %}Usuários{% endblock %}
+{% block corpo %}
+<header class="titulo"><div><h1>Usuários</h1><p class="fraco">Quem envia, quem aprova e quem administra.</p></div></header>
+{% if provisoria %}
+<div class="aviso bom" role="status">{{ icone("ok") }}<span>Senha provisória de <b>{{ provisoria[0] }}</b>: <code>{{ provisoria[1] }}</code><br>Copie agora, porque ela não será mostrada de novo. No primeiro acesso, a pessoa cria a própria senha.</span><button type="button" class="botao" data-copiar="{{ provisoria[1] }}">{{ icone("copiar") }}<span>Copiar senha</span></button></div>
+{% endif %}
+<div class="equipe">
+<div class="cartao sem-borda"><table class="lista pessoas">
+  <thead><tr><th>Nome</th><th>Perfil</th><th>Acesso</th><th><span class="oculto">Ações</span></th></tr></thead>
+  <tbody>
+  {% for p in lista %}
+  <tr>
+    <td class="c-nome"><span class="avatar" aria-hidden="true">{{ p.nome.split()|map("first")|list|batch(2)|first|join|upper }}</span><div><b>{{ p.nome }}</b><small class="fraco">{{ p.email }}</small></div></td>
+    <td class="c-sit">{{ perfis[p.perfil] }}</td>
+    <td class="c-conf"><span class="selo {{ 'VALIDO' if p.ativo }}">{{ "Ativo" if p.ativo else "Desativado" }}</span></td>
+    <td class="c-acoes">{% if p.id != usuario.id %}
+      <form method="post" action="/painel/usuarios/{{ p.id }}/redefinir"><button class="link">Nova senha</button></form>
+      <form method="post" action="/painel/usuarios/{{ p.id }}/{{ 'desativar' if p.ativo else 'ativar' }}"><button class="link{{ ' tom-ruim' if p.ativo }}">{{ "Desativar" if p.ativo else "Ativar" }}</button></form>
+    {% else %}<span class="fraco">Você</span>{% endif %}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+<form class="formulario cartao" method="post" action="/painel/usuarios">
+  <h2>Novo usuário</h2>
+  <label>Nome <input name="nome" required minlength="2" maxlength="100"></label>
+  <label>E-mail <input name="email" type="email" required autocomplete="off"></label>
+  <fieldset><legend>Perfil</legend>
+    <label class="opcao"><input type="radio" name="perfil" value="LANCADOR" checked><span><b>Lançador</b><small class="fraco">Envia boletos e registra pagamentos</small></span></label>
+    <label class="opcao"><input type="radio" name="perfil" value="APROVADOR"><span><b>Aprovador</b><small class="fraco">Aprova ou rejeita boletos</small></span></label>
+    <label class="opcao"><input type="radio" name="perfil" value="ADMIN"><span><b>Administrador</b><small class="fraco">Cuida dos usuários. Não aprova nem paga</small></span></label>
+  </fieldset>
+  <button class="botao primario">Criar usuário</button>
+</form>
+</div>
+{% endblock %}

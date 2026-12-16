@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "boleto-validator"
+version = "0.9.1"
+description = "Validador determinístico de boletos (FEBRABAN) com leitura por OCR, auditoria e notificação"
+requires-python = ">=3.11"
+dependencies = []  # o núcleo boleto_validator continua sem dependências
+
+[project.optional-dependencies]
+servico = [
+    "fastapi>=0.115",
+    "httpx>=0.27",
+    "jinja2>=3.1.5",
+    "pillow>=11",
+    "psycopg[binary]>=3.2",
+    "pydantic-settings>=2.5",
+    "pypdfium2>=4.30",
+    "pytesseract>=0.3.13",
+    "python-multipart>=0.0.18",
+    "sqlalchemy>=2.0.36",
+    "tzdata",
+    "uvicorn>=0.32",
+    "zxing-cpp>=3.0",
+]
+dev = ["boleto-validator[servico]", "pytest>=8", "reportlab>=4.2"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+boleto_servico = ["templates/*", "estatico/*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+markers = ["ocr: exige o binário do Tesseract (rode pelo Docker se não o tiver)"]

@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block titulo %}Não foi possível continuar{% endblock %}
+{% block corpo %}
+<div class="vazio">{{ icone("problema") }}<h1>Não foi possível continuar</h1><p>{{ texto }}</p><p><a class="botao" href="/painel">Voltar aos boletos</a></p></div>
+{% endblock %}

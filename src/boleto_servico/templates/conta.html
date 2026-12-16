@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "_contas.html" import situacao_conta, volume, boletos, quantos with context %}
+{% block titulo %}{{ rotulo }}{% endblock %}
+{% block corpo %}
+<div class="migalha"><a href="/painel/fornecedores?por=conta">{{ icone("volta") }}Contas creditadas</a></div>
+<header class="titulo"><div><h1>{{ rotulo }}</h1><p class="fraco">Rastro da conta: {{ quantos(itens|length) }} desde {{ momento(itens[-1].doc.criado_em) }}.</p></div></header>
+{% if bloqueio %}<p class="aviso ruim" role="status">{{ icone("cadeado") }}<span><b>Conta bloqueada</b> por {{ nomes.get(bloqueio.por, "usuário") }} em {{ momento(bloqueio.em) }}: {{ bloqueio.motivo }}</span></p>{% endif %}
+{{ volume(vol) }}
+<div class="com-lado">
+<section class="cartao sem-borda">
+  <div class="cabeca-lista"><h2>Boletos que pagam nesta conta</h2></div>
+  {{ boletos(itens, True) }}
+</section>
+<aside class="lado">
+  <div class="cartao">
+    <h2>Fornecedores ligados</h2>
+    {% if donos %}<ul class="pendentes">{% for d in donos %}<li><div><a href="/painel/fornecedores/{{ d[0] }}">{{ d[1] }}</a></div>{{ situacao_conta(d.situacao) }}</li>{% endfor %}</ul>
+    {% if donos|selectattr("situacao", "equalto", "CONFIAVEL")|list|length > 1 %}<p class="fraco">Mais de um fornecedor recebe aqui. É comum em empresas de cobrança, mas também é sinal de golpe: confirme com cada um.</p>{% endif %}
+    {% else %}<p class="fraco">Nenhum fornecedor cadastrado usa esta conta.</p>{% endif %}
+  </div>
+  <div class="cartao">
+    <h2>Evidências</h2>
+    <p class="fraco">Código que identifica cada arquivo recebido. Guarde junto com o boletim de ocorrência.</p>
+    <ul class="evidencias">{% for i in itens[:20] %}<li><b>{{ i.arquivo }}</b><small class="fraco">Recebido em {{ momento(i.doc.criado_em) }}{% if i.doc.enviado_por %}, por {{ nomes.get(i.doc.enviado_por, "usuário") }}{% else %}, {{ "pela pasta" if i.doc.origem == "PASTA" else "pela integração" }}{% endif %}</small>{% if i.doc.sha256 %}<code>{{ i.doc.sha256 }}</code>{% endif %}</li>{% endfor %}</ul>
+  </div>
+  {% if trilha %}<div class="cartao"><h2>Histórico do bloqueio</h2><ol class="trilha">{% for r, det in trilha %}<li><b>{{ eventos.get(r.evento, r.evento) }}</b><span class="fraco">{{ nomes.get(det.usuario, "usuário") }}, {{ momento(r.momento) }}</span><q>{{ det.motivo }}</q></li>{% endfor %}</ol></div>{% endif %}
+  {% if usuario.perfil == "APROVADOR" %}
+  <form class="cartao formulario" method="post" action="/painel/contas/{{ chave }}/{{ 'desbloquear' if bloqueio else 'bloquear' }}">
+    <h2>{{ "Desbloquear conta" if bloqueio else "É golpe?" }}</h2>
+    {% if not bloqueio %}<p class="fraco">Nenhum boleto para esta conta poderá ser aprovado ou pago, de nenhum fornecedor.</p>{% endif %}
+    <label>Motivo <textarea name="motivo" rows="2" minlength="10" maxlength="500" required></textarea></label>
+    <button class="botao {{ '' if bloqueio else 'perigo' }}">{{ "Desbloquear" if bloqueio else "Bloquear conta" }}</button>
+  </form>
+  {% endif %}
+</aside>
+</div>
+{% endblock %}
