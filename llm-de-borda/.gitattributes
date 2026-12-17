@@ -1,0 +1,2 @@
+# Binários: sem conversão de fim de linha, sem comparação e sem tentativa de compressão por diferença
+*.parte-* -text -diff -delta

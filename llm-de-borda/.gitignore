@@ -1,0 +1,4 @@
+# Arquivos inteiros não sobem: o GitHub recusa acima de 100 MB. Só as partes vão.
+modelos/
+*.incompleto
+.*.incompleta/
