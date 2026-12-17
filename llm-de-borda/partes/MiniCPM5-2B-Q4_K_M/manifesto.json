@@ -1,0 +1,177 @@
+{
+  "arquivo": "MiniCPM5-2B-Q4_K_M.gguf",
+  "bytes": 1561318368,
+  "sha256": "ec2d5801640099e97d8d7e8003ad4d81f336e757811f03a26173dddf386602fd",
+  "partes": [
+    {
+      "arquivo": "MiniCPM5-2B-Q4_K_M.gguf.parte-001",
+      "bytes": 47185920,
+      "sha256": "7a93a81ae0de2c69342b72e48482efb071c1cf13205da19a47a8eb2776cfff7b"
+    },
+    {
+      "arquivo": "MiniCPM5-2B-Q4_K_M.gguf.parte-002",
+      "bytes": 47185920,
+      "sha256": "d534954c5ab6904bf9ec20a1b0485075a51a87f148f577e21f31b47a3eee1dd5"
+    },
+    {
+      "arquivo": "MiniCPM5-2B-Q4_K_M.gguf.parte-003",
+      "bytes": 47185920,
+      "sha256": "ef4662099819dcf589e2c1f68c04e0d2a3cf877b4158baf00e9b9acdd362352c"
+    },
+    {
+      "arquivo": "MiniCPM5-2B-Q4_K_M.gguf.parte-004",
+      "bytes": 47185920,
+      "sha256": "7989be2b63e1c27a2d904c9f6b34eaa95175db70a22015a8b92418a00ecb0466"
+    },
+    {
+      "arquivo": "MiniCPM5-2B-Q4_K_M.gguf.parte-005",
+      "bytes": 47185920,
+      "sha256": "0f8bbda0b2e0ec655721f1defc2963049dc14a71ceb893be0a654bc54dc62219"
+    },
+    {
+      "arquivo": "MiniCPM5-2B-Q4_K_M.gguf.parte-006",
+      "bytes": 47185920,
+      "sha256": "794bb146a9c0b56a377d09cf5ba81646f0e4c155e1a75b063e03f926479eaf40"
+    },
+    {
+      "arquivo": "MiniCPM5-2B-Q4_K_M.gguf.parte-007",
+      "bytes": 47185920,
+      "sha256": "b87d702eb3f6ca7523925639f060fc43bce9e1701845cd9892ab12a1699ec81c"
+    },
+    {
+      "arquivo": "MiniCPM5-2B-Q4_K_M.gguf.parte-008",
+      "bytes": 47185920,
+      "sha256": "54c21ac6be349f358eec3d4d45637017493e8b3f50ae277e9141957973dd2e06"
+    },
+    {
+      "arquivo": "MiniCPM5-2B-Q4_K_M.gguf.parte-009",
+      "bytes": 47185920,
+      "sha256": "a076cdef562fb0a2ee585164e6f90defa33d60b878c2882aab383f28312c21ff"
+    },
+    {
+      "arquivo": "MiniCPM5-2B-Q4_K_M.gguf.parte-010",
+      "bytes": 47185920,
+      "sha256": "cb6212f47ad459c3e8b34d5319b3f0959108479336cbdab3976a1f15b81119df"
+    },
+    {
+      "arquivo": "MiniCPM5-2B-Q4_K_M.gguf.parte-011",
+      "bytes": 47185920,
+      "sha256": "71266142440d8013afc5b6fbc5f61c32c31f08d6d8932ff1e94318d5744cbf26"
+    },
+    {
+      "arquivo": "MiniCPM5-2B-Q4_K_M.gguf.parte-012",
+      "bytes": 47185920,
+      "sha256": "d4977e08042b238b95d3b6875622915db4c61c13c84baa2c6455a815b41f1183"
+    },
+    {
+      "arquivo": "MiniCPM5-2B-Q4_K_M.gguf.parte-013",
+      "bytes": 47185920,
+      "sha256": "c762aff253082a5d41c5de8f128df6081ef29b5ebba6847acd3240dc78112d22"
+    },
+    {
+      "arquivo": "MiniCPM5-2B-Q4_K_M.gguf.parte-014",
+      "bytes": 47185920,
+      "sha256": "a2ba63ed8fbd212a33f2b30cf3d2b4b49ec7628ee7c36b5ee5bbca54953b89ca"
+    },
+    {
+      "arquivo": "MiniCPM5-2B-Q4_K_M.gguf.parte-015",
+      "bytes": 47185920,
+      "sha256": "21e9642503c574bdf1955d29408593570400248fbe8b801baf89be7f0a5fa425"
+    },
+    {
+      "arquivo": "MiniCPM5-2B-Q4_K_M.gguf.parte-016",
+      "bytes": 47185920,
+      "sha256": "ae651e9cbb7882e2efa68f69ddd83d7dec5807ee310a581298a84127f1c54086"
+    },
+    {
+      "arquivo": "MiniCPM5-2B-Q4_K_M.gguf.parte-017",
+      "bytes": 47185920,
+      "sha256": "5e988d1b9c0e41a193542bfd6e892c7df15dc3a061e938c74b526a3472edfbe2"
+    },
+    {
+      "arquivo": "MiniCPM5-2B-Q4_K_M.gguf.parte-018",
+      "bytes": 47185920,
+      "sha256": "2f7a431e575ce14a74da91eab2bca85a223d65080124f4b542f3746ca2170d12"
+    },
+    {
+      "arquivo": "MiniCPM5-2B-Q4_K_M.gguf.parte-019",
+      "bytes": 47185920,
+      "sha256": "1dcc149e5f398862f623b89e4cf646f0dfcc38e4895e07be3ec5541adf6c0868"
+    },
+    {
+      "arquivo": "MiniCPM5-2B-Q4_K_M.gguf.parte-020",
+      "bytes": 47185920,
+      "sha256": "ec799ca5312dbcc06250cbb0e6f54e222c5bc43c6693f455f9a41c38f0d6b9c8"
+    },
+    {
+      "arquivo": "MiniCPM5-2B-Q4_K_M.gguf.parte-021",
+      "bytes": 47185920,
+      "sha256": "b2b4868ca3a7a19013a881744e3fa460d6538e93f3a9e72a885d03fd5b6a355f"
+    },
+    {
+      "arquivo": "MiniCPM5-2B-Q4_K_M.gguf.parte-022",
+      "bytes": 47185920,
+      "sha256": "9df627b39766eb803d937865ede720250cea56ea5a118d434932401f0f9c3026"
+    },
+    {
+      "arquivo": "MiniCPM5-2B-Q4_K_M.gguf.parte-023",
+      "bytes": 47185920,
+      "sha256": "e893c33c2ca0280f6c77aee4884b3030f05609849a9fe944d9987bf7ffd00dd6"
+    },
+    {
+      "arquivo": "MiniCPM5-2B-Q4_K_M.gguf.parte-024",
+      "bytes": 47185920,
+      "sha256": "5817a1412059dfdd34673f6fe95ffe6ffae9ef4e2bb2c23757025bbd7ff6d920"
+    },
+    {
+      "arquivo": "MiniCPM5-2B-Q4_K_M.gguf.parte-025",
+      "bytes": 47185920,
+      "sha256": "8a0d7a28095acf9bf1426e7775b25f22d956193b50e21d74693e066d12d1ce32"
+    },
+    {
+      "arquivo": "MiniCPM5-2B-Q4_K_M.gguf.parte-026",
+      "bytes": 47185920,
+      "sha256": "32f878d368e7eb631153c16a0e59653953472d4bee7dd6a23408368caed4202d"
+    },
+    {
+      "arquivo": "MiniCPM5-2B-Q4_K_M.gguf.parte-027",
+      "bytes": 47185920,
+      "sha256": "66971431251b3c15fe5a3e6073a6504ae1a6ffe27a03f327a1d3032870cbd30a"
+    },
+    {
+      "arquivo": "MiniCPM5-2B-Q4_K_M.gguf.parte-028",
+      "bytes": 47185920,
+      "sha256": "783923598968221d1e08f6ea73868467bc2dbecf246e437e9e48a6c98b6e9e1d"
+    },
+    {
+      "arquivo": "MiniCPM5-2B-Q4_K_M.gguf.parte-029",
+      "bytes": 47185920,
+      "sha256": "3af621107cfa840072738254d5a0f1872057e278837a72e0d31bfc57ca40475e"
+    },
+    {
+      "arquivo": "MiniCPM5-2B-Q4_K_M.gguf.parte-030",
+      "bytes": 47185920,
+      "sha256": "883f470883018d342c1c5b7e6c87dfdcdd7addc495f2effa6ac55f3f25b8531f"
+    },
+    {
+      "arquivo": "MiniCPM5-2B-Q4_K_M.gguf.parte-031",
+      "bytes": 47185920,
+      "sha256": "f34194210ec2566914a8e0e0b8800e41ea6e3e9e8a94742493592fb59943e1ad"
+    },
+    {
+      "arquivo": "MiniCPM5-2B-Q4_K_M.gguf.parte-032",
+      "bytes": 47185920,
+      "sha256": "7170629787509c7ad12960026816a13bc82bedafe54386fe977e245f9c247f7c"
+    },
+    {
+      "arquivo": "MiniCPM5-2B-Q4_K_M.gguf.parte-033",
+      "bytes": 47185920,
+      "sha256": "51884d869d1d5a65c1bc662d16d98445d37043380377df0ec32b2c2eb948df65"
+    },
+    {
+      "arquivo": "MiniCPM5-2B-Q4_K_M.gguf.parte-034",
+      "bytes": 4183008,
+      "sha256": "a18cba14e8a74a1c80ee67f4e205055ef756462e95d8455c5c3156aeb1c981c4"
+    }
+  ]
+}
